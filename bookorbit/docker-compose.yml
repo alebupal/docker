@@ -25,6 +25,8 @@ services:
     ports:
       - "${APP_PORT:-3009}:3000"
     environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
       PORT: 3000
       APP_URL: ${APP_URL:-https://bookorbit.alebupal.duckdns.org}
       POSTGRES_HOST: postgres
