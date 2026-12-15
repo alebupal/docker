@@ -18,7 +18,7 @@ VOLUMES="
 "
 
 # Seguridad: el panel tiene control total del host (como el socket de Docker). No lo publiques
-# sin autenticación: ponlo detrás de Nginx Proxy Manager + Tinyauth o define AUTH_USER y
+# sin autenticación: ponlo detrás de Nginx Proxy Manager con autenticación o define AUTH_USER y
 # AUTH_PASSWORD en el .env de esta carpeta (no se versiona) y añade aquí:
 #   -e AUTH_USER -e AUTH_PASSWORD
 EXTRA_ARGS="

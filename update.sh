@@ -140,6 +140,7 @@ reset_config_vars() {
   EXTRA_ARGS=""
   COMMAND=""
   DO_BACKUP=false
+  LOCAL_BUILD=false
   SERVICE_BACKUP_DIR=""
   HEALTH_WAIT=""
   HEALTH_TIMEOUT=""
@@ -2512,6 +2513,16 @@ check_update() {
   local service="$1"
   load_service_config "$service" || { echo "error"; return; }
 
+  if [ "$LOCAL_BUILD" = true ]; then
+    if [ -n "$IMAGE" ] && ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+      echo "update"
+      echo "$IMAGE"
+    else
+      echo "ok"
+    fi
+    return
+  fi
+
   local images_to_check=()
 
   if [ "$MODE" = "compose" ]; then
@@ -2723,9 +2734,21 @@ update_service() {
       echo -e "📂 Navegando a $service_dir..."
       local ids_before ids_after
       ids_before=$(compose_image_ids "$service_dir")
-      echo "⬇️ Descargando imágenes del stack compose..."
-      if ! ( cd "$service_dir" || exit 1; docker compose pull ); then
-        echo -e "${RED}❌ Error al descargar las imágenes del stack $service${NC}"
+      local pull_ok=true
+      if [ "$LOCAL_BUILD" = true ]; then
+        echo "🔨 Construyendo imagen local del stack compose..."
+        if ! ( cd "$service_dir" || exit 1; docker compose build --pull ); then
+          echo -e "${RED}❌ Error al construir las imágenes del stack $service${NC}"
+          pull_ok=false
+        fi
+      else
+        echo "⬇️ Descargando imágenes del stack compose..."
+        if ! ( cd "$service_dir" || exit 1; docker compose pull ); then
+          echo -e "${RED}❌ Error al descargar las imágenes del stack $service${NC}"
+          pull_ok=false
+        fi
+      fi
+      if [ "$pull_ok" != true ]; then
         update_error=true
       else
         ids_after=$(compose_image_ids "$service_dir")

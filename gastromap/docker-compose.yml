@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-gastromap}
       POSTGRES_USER: ${POSTGRES_USER:-gastromap}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gastromap_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
     volumes:
       - ./data/pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,8 +23,8 @@ services:
       - "${WEB_PORT:-3007}:3000"
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://${POSTGRES_USER:-gastromap}:${POSTGRES_PASSWORD:-gastromap_secret}@db:5432/${POSTGRES_DB:-gastromap}
-      SESSION_SECRET: ${SESSION_SECRET:-desarrollo_secreto_cambiar_min_32_chars}
+      DATABASE_URL: postgres://${POSTGRES_USER:-gastromap}:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}@db:5432/${POSTGRES_DB:-gastromap}
+      SESSION_SECRET: ${SESSION_SECRET:?Falta SESSION_SECRET en .env}
       PORT: 3000
     depends_on:
       db:

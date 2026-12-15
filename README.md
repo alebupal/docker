@@ -36,6 +36,7 @@ docker/
 | aMule | `amule` | compose | `ngosang/amule:latest` | 4711 (UI), 4712, 4662, 4665/udp, 4672/udp |
 | Backrest | `backrest` | compose | `ghcr.io/garethgeorge/backrest:latest` | 9898 |
 | BentoPDF | `bentopdf` | compose | `bentopdfteam/bentopdf:latest` | 3004 |
+| BookOrbit | `bookorbit` | compose | `ghcr.io/bookorbit/bookorbit:latest` (+ pgvector) | 3009 |
 | ConvertX | `convertx` | compose | `ghcr.io/c4illin/convertx:latest` | 3005 |
 | Dockpanel | `dockpanel` | run | `alebupal/dockpanel:latest` | host (8092) |
 | Downtify | `downtify` | run | `ghcr.io/henriquesebastiao/downtify:latest` | 8800 |
@@ -44,7 +45,6 @@ docker/
 | GastroMap | `gastromap` | compose | `alebupal/gastromap:latest` (+ PostGIS 16) | 3007 |
 | Homepage | `homepage` | run | `ghcr.io/gethomepage/homepage:latest` | 3002 |
 | Immich | `immich-app` | compose | `ghcr.io/immich-app/immich-server:v3` (+ ML, Postgres, Valkey) | 2283 |
-| IT Tools | `it_tools` | run | `corentinth/it-tools:latest` | 8087 |
 | JDownloader 2 | `jdownloader-2` | run | `jlesage/jdownloader-2:latest` | 5800 |
 | Kutt | `kutt` | run | `kutt/kutt:latest` | 3003 |
 | Mealie | `mealie` | run | `ghcr.io/mealie-recipes/mealie:latest` | 9005 |
@@ -53,12 +53,12 @@ docker/
 | MusicGrabber | `musicgrabber` | compose | `g33kphr33k/musicgrabber:latest` | 38274 |
 | NetAlertX | `netalertx` | compose | `ghcr.io/netalertx/netalertx:latest` | host (20211) |
 | Nginx Proxy Manager | `nginx-proxy-manager` | compose | `jc21/nginx-proxy-manager:latest` | 80, 443, 1000 (panel) |
+| OmniTools | `omni-tools` | compose | `iib0011/omni-tools:latest` | 8087 |
 | PairDrop | `pairdrop` | run | `lscr.io/linuxserver/pairdrop:latest` | 3001 |
 | Portainer | `portainer` | run | `portainer/portainer-ce:latest` | 9000, 8000 |
 | Stirling PDF | `stirling_pdf` | run | `stirlingtools/stirling-pdf:latest` | 8085 |
 | Suite Web | `suite-web` | compose | `php:8.5-fpm-alpine` + `nginx:alpine` | 8080 (`SUITE_PORT`) |
 | Termix | `termix` | compose | `ghcr.io/termix-ssh/termix:latest` | 8088 |
-| Tinyauth | `tinyauth` | compose | `ghcr.io/tinyauthapp/tinyauth:v5` | 3006 |
 | Toolbox | `toolbox` | run | `alebupal/toolbox:latest` | host (8090) |
 | Tvheadend | `tvheadend` | run | `ghcr.io/linuxserver/tvheadend:latest` | host |
 | Tvspy | `tvspy` | run | `alebupal/tvspy:dev` | 32755 |
@@ -229,7 +229,7 @@ Puedes invocar todas las funciones directamente mediante argumentos para automat
 
 # Mostrar comandos de arranque exactos (valores sensibles enmascarados)
 ./update.sh -s                    # o ./update.sh --show / --show all: todos los servicios
-./update.sh -s portainer it_tools # solo los indicados
+./update.sh -s portainer omni-tools # solo los indicados
 # En el menú interactivo: 'p' → servicio → 7) Mostrar comando de arranque, o 'ma' para todos
 
 # Menú de limpieza y mantenimiento
@@ -313,90 +313,11 @@ DO_BACKUP=false
 
 ### Etiquetas de imagen
 
-Casi todos los servicios usan `latest` (MeTube sin etiqueta, que equivale a `latest`). Excepciones: Immich `v3` (fijada a la versión mayor 3), FileBrowser `stable`, Tinyauth `v5` (fijada a la versión mayor 5) y Tvspy `dev`. Son etiquetas que avanzan solas, así que la comprobación (`c`) avisa cuando hay una imagen nueva y la actualización la descarga. Immich usa por defecto `v3`: recibe las actualizaciones de la v3 pero no salta a una v4 sin que lo cambies. Se sobrescribe con `IMMICH_VERSION` en su `.env` (no se versiona), por ejemplo `v3.4.1` para fijar una versión exacta; `config.sh` usa la misma variable para la comprobación de actualizaciones. Antes de actualizar servicios con base de datos (Immich, Vaultwarden) conviene revisar sus notas de versión y hacer backup (`k`).
+Casi todos los servicios usan `latest` (MeTube sin etiqueta, que equivale a `latest`). Excepciones: Immich `v3` (fijada a la versión mayor 3), FileBrowser `stable` y Tvspy `dev`. Son etiquetas que avanzan solas, así que la comprobación (`c`) avisa cuando hay una imagen nueva y la actualización la descarga. Immich usa por defecto `v3`: recibe las actualizaciones de la v3 pero no salta a una v4 sin que lo cambies. Se sobrescribe con `IMMICH_VERSION` en su `.env` (no se versiona), por ejemplo `v3.4.1` para fijar una versión exacta; `config.sh` usa la misma variable para la comprobación de actualizaciones. Antes de actualizar servicios con base de datos (Immich, Vaultwarden) conviene revisar sus notas de versión y hacer backup (`k`).
 
 ---
 
 ## 🔐 Notas de servicios concretos
-
-### Tinyauth (puerto 3006) con Nginx Proxy Manager
-
-Tinyauth pone un login delante de las webs que ya publicas con Nginx Proxy Manager (NPM). Las direcciones no cambian: al abrir una web protegida, NPM pregunta a tinyauth si ya has iniciado sesión; si no, te lleva a la página de login de tinyauth y, al entrar, te devuelve a la web. La sesión vale para todos los subdominios del mismo dominio (p. ej. `*.tudominio.duckdns.org`), así que solo inicias sesión una vez.
-
-#### 1. Configurar tinyauth (`tinyauth/.env`, no se versiona)
-
-```
-TINYAUTH_APPURL=https://tinyauth.tudominio.duckdns.org
-TINYAUTH_AUTH_USERS='usuario1:$2a$10$...,usuario2:$2a$10$...'
-```
-
-- `TINYAUTH_APPURL`: URL pública completa de tinyauth, con `https://` y sin barra final.
-- `TINYAUTH_AUTH_USERS`: uno o varios usuarios `usuario:hash` separados por comas, **entre comillas simples y sin `$$`** (así docker compose y `update.sh` los leen igual, sin expandir los `$`). Cada usuario se genera con:
-  ```bash
-  docker run -it --rm ghcr.io/tinyauthapp/tinyauth:v5 user create --interactive
-  ```
-  (si pregunta por el formato para Docker, responde que no).
-- Tras cambiar el `.env`, **recrea** el servicio (`update.sh` → tinyauth → 4); un reinicio no relee el `.env`.
-- Tinyauth no tiene panel de usuarios: se gestionan en este `.env`. Admite también usuarios desde LDAP u OAuth/OIDC si en el futuro hace falta un panel (p. ej. LLDAP o Pocket ID).
-
-#### 2. Crear en NPM el proxy host de tinyauth
-
-| Campo | Valor |
-|---|---|
-| Domain Names | `tinyauth.tudominio.duckdns.org` |
-| Scheme / Forward Hostname / Port | `http` / IP del servidor / `3006` |
-| Block Common Exploits | **Desactivado** (bloquea las URLs de redirección del login) |
-| SSL | Certificado Let's Encrypt + Force SSL |
-
-#### 3. Proteger una web que ya tienes en NPM
-
-1. Edita su proxy host. **No cambies la pestaña Details** (dominio, IP y puerto siguen igual).
-2. En la pestaña **Advanced** pega este bloque. Es el mismo para todas las webs: reutiliza el destino de Details mediante las variables de NPM. Solo hay que cambiar `IP-del-servidor` en la línea de `/tinyauth`.
-
-```nginx
-location / {
-  # Destino de la pestaña Details (variables de NPM)
-  proxy_pass $forward_scheme://$server:$port;
-  proxy_set_header Host $host;
-  proxy_set_header X-Forwarded-Proto $scheme;
-  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  proxy_set_header X-Real-IP $remote_addr;
-  # WebSockets
-  proxy_http_version 1.1;
-  proxy_set_header Upgrade $http_upgrade;
-  proxy_set_header Connection $http_connection;
-
-  # Comprobación de sesión con tinyauth
-  auth_request /tinyauth;
-  auth_request_set $redirection_url $upstream_http_x_tinyauth_location;
-  error_page 401 403 =302 $redirection_url;
-}
-
-location /tinyauth {
-  internal;
-  # IP y puerto publicado de tinyauth (no su dominio)
-  proxy_pass http://IP-del-servidor:3006/api/auth/nginx;
-  proxy_pass_request_body off;
-  proxy_set_header content-length "";
-  proxy_set_header x-original-url $scheme://$host$is_request_port$request_port$request_uri;
-  proxy_set_header x-original-method $request_method;
-  proxy_set_header x-forwarded-for $proxy_add_x_forwarded_for;
-  proxy_set_header x-real-ip $remote_addr;
-}
-```
-
-3. Guarda y prueba en una ventana de incógnito: debe llevarte al login de tinyauth y, tras entrar, volver a la web.
-
-**Notas**
-- Al definir `location /` en Advanced, NPM usa ese bloque en lugar del suyo por defecto; por eso el bloque repite el reenvío a la web además de la comprobación de tinyauth.
-- Si la línea con variables diera problemas, usa el destino explícito: `proxy_pass http://IP-del-servidor:PUERTO-DE-LA-WEB;` (es la forma de la guía oficial: https://tinyauth.app/docs/guides/nginx-proxy-manager/).
-- **Deshacer**: borra el bloque de Advanced y guarda; la web vuelve a funcionar como antes.
-- Para que tinyauth vea la IP real del cliente (necesario si usas reglas por IP), define `TINYAUTH_AUTH_TRUSTEDPROXIES` con la red desde la que llega NPM.
-
-#### Qué proteger y qué no
-
-- ✅ Webs que usas solo desde el navegador y sin login propio (o con uno débil): MeTube, IT-Tools, Bento PDF, Stirling PDF, Homepage, ConvertX…
-- ❌ Servicios que usan **apps o clientes** (Vaultwarden, Immich, JDownloader/MyJD, WireGuard…): sus apps no pueden pasar por el login de tinyauth y dejarían de conectar. Ya tienen su propio login.
 
 ### Immich (puerto 2283): versión y copias de la base de datos
 
@@ -442,7 +363,7 @@ Interfaz web de este mismo `update.sh` (`alebupal/dockpanel:latest`): tabla de s
 
 - Desplegar/actualizar: `./update.sh dockpanel`
 - Mismo script desde el contenedor: `docker exec -it dockpanel update.sh [opciones]` (sin `-t` para cron); las tareas que lanza aparecen también en la web.
-- ⚠️ Tiene control total del host: publícalo solo detrás de Tinyauth o con `AUTH_USER`/`AUTH_PASSWORD` (ver `dockpanel/config.sh`).
+- ⚠️ Tiene control total del host: publícalo solo detrás de Nginx Proxy Manager con autenticación o define `AUTH_USER`/`AUTH_PASSWORD` (ver `dockpanel/config.sh`).
 - Fija la ruta base una vez (`./update.sh --set-user-home …` o botón ⚙️): sin `.user_home`, dentro del panel `HOME` es `/root`.
 - El código y su README viven en el repositorio aparte `dockpanel`.
 

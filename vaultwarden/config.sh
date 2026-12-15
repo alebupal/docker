@@ -17,3 +17,5 @@ VOLUMES="
 EXTRA_ARGS="
 --env-file ${USER_HOME}/.env
 "
+
+DO_BACKUP=true

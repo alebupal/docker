@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: bookorbit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bookorbit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-bookorbit}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bookorbit} -d ${POSTGRES_DB:-bookorbit}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  app:
+    image: ghcr.io/bookorbit/bookorbit:latest
+    container_name: bookorbit
+    hostname: bookorbit
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3009}:3000"
+    environment:
+      PORT: 3000
+      APP_URL: ${APP_URL:-https://bookorbit.alebupal.duckdns.org}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-bookorbit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-bookorbit}
+      DATABASE_URL: postgres://${POSTGRES_USER:-bookorbit}:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-bookorbit}
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
+      SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN:?Falta SETUP_BOOTSTRAP_TOKEN en .env}
+    volumes:
+      - ${BOOKS_HOST_PATH:-./books}:/books
+      - ./data/app:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
