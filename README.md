@@ -40,6 +40,7 @@ docker/
 | ConvertX | `convertx` | compose | `ghcr.io/c4illin/convertx:latest` | 3005 |
 | Dockpanel | `dockpanel` | run | `alebupal/dockpanel:latest` | host (8092) |
 | Downtify | `downtify` | run | `ghcr.io/henriquesebastiao/downtify:latest` | 8800 |
+| Dozzle | `dozzle` | compose | `amir20/dozzle:latest` | 8089 |
 | DuckDNS | `duckdns` | run | `lscr.io/linuxserver/duckdns:latest` | — |
 | FileBrowser Quantum | `filebrowser` | compose | `ghcr.io/gtsteffaniak/filebrowser:stable` | 8082 |
 | GastroMap | `gastromap` | compose | `alebupal/gastromap:latest` (+ PostGIS 16) | 3007 |
